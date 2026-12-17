@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application;
 
+use App\Application\Bootloader\PersistenceBootloader;
 use App\Application\Bootloader\RoutesBootloader;
 use App\Modules\Analytics\AnalyticsBootloader;
 use App\Modules\Catalog\CatalogBootloader;
@@ -53,6 +54,7 @@ final class Kernel extends SpiralKernel
     public function defineAppBootloaders(): array
     {
         return [
+            PersistenceBootloader::class,
             RoutesBootloader::class,
             CatalogBootloader::class,
             InventoryBootloader::class,

@@ -6,7 +6,7 @@ namespace App\Modules\Sales\Application;
 
 use App\Modules\Catalog\Application\ProductCatalog;
 use App\Modules\Inventory\Application\StockLedger;
-use Cycle\Database\DatabaseInterface;
+use App\Shared\Transaction;
 
 /**
  * Запись продаж с площадки. Повтор ничего не меняет, изменённая операция
@@ -16,7 +16,7 @@ use Cycle\Database\DatabaseInterface;
 final readonly class ImportSales
 {
     public function __construct(
-        private DatabaseInterface $db,
+        private Transaction $transaction,
         private ProductCatalog $catalog,
         private SalesStorage $sales,
         private StockLedger $ledger,
@@ -28,7 +28,7 @@ final readonly class ImportSales
      */
     public function __invoke(array $batch): array
     {
-        return $this->db->transaction(function () use ($batch): array {
+        return $this->transaction->run(function () use ($batch): array {
             $products = [];
             foreach ($batch as $sale) {
                 $products[$sale->productId] = true;

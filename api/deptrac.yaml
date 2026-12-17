@@ -1,0 +1,63 @@
+# Границы из docs/ARCHITECTURE.md в исполняемом виде.
+# Разрешено только то, что перечислено в ruleset. Класс вне слоёв тоже ошибка (--fail-on-uncovered).
+deptrac:
+  paths: [./src]
+
+  layers:
+    - {name: Shell, collectors: [{type: classLike, value: ^App\\Application\\}]}
+    - {name: Shared, collectors: [{type: classLike, value: ^App\\Shared\\}]}
+
+    - {name: CatalogApplication, collectors: [{type: classLike, value: ^App\\Modules\\Catalog\\Application\\}]}
+    - {name: CatalogInfrastructure, collectors: [{type: classLike, value: '^App\\Modules\\Catalog\\(Infrastructure\\|CatalogBootloader$)'}]}
+
+    # Порт, через который другие модули сообщают Inventory о расходе товара
+    - {name: InventoryPort, collectors: [{type: classLike, value: '^App\\Modules\\Inventory\\(Domain\\Issue|Application\\IssueSource)$'}]}
+    - {name: InventoryDomain, collectors: [{type: classLike, value: '^App\\Modules\\Inventory\\Domain\\(?!Issue$)'}]}
+    - {name: InventoryApplication, collectors: [{type: classLike, value: '^App\\Modules\\Inventory\\Application\\(?!IssueSource$)'}]}
+    - {name: InventoryInfrastructure, collectors: [{type: classLike, value: '^App\\Modules\\Inventory\\(Infrastructure\\|InventoryBootloader$)'}]}
+
+    - {name: SalesApplication, collectors: [{type: classLike, value: ^App\\Modules\\Sales\\Application\\}]}
+    - {name: SalesInfrastructure, collectors: [{type: classLike, value: '^App\\Modules\\Sales\\(Infrastructure\\|SalesBootloader$)'}]}
+
+    - {name: MarketplaceApplication, collectors: [{type: classLike, value: ^App\\Modules\\Marketplace\\Application\\}]}
+    - {name: MarketplaceInfrastructure, collectors: [{type: classLike, value: '^App\\Modules\\Marketplace\\(Infrastructure\\|MarketplaceBootloader$)'}]}
+
+    - {name: AnalyticsApplication, collectors: [{type: classLike, value: ^App\\Modules\\Analytics\\Application\\}]}
+    - {name: AnalyticsInfrastructure, collectors: [{type: classLike, value: '^App\\Modules\\Analytics\\(Infrastructure\\|AnalyticsBootloader$)'}]}
+
+    - {name: Framework, collectors: [{type: classLike, value: ^(Spiral|Cycle|Temporal|Psr)\\}]}
+
+  ruleset:
+    Shared: []
+    Framework: []
+
+    # Domain и Application не знают о фреймворке и базе: Framework доступен только Infrastructure
+    CatalogApplication: [Shared]
+    CatalogInfrastructure: [CatalogApplication, Shared, Framework]
+
+    InventoryPort: []
+    InventoryDomain: [InventoryPort]
+    InventoryApplication: [InventoryDomain, InventoryPort, CatalogApplication, Shared]
+    InventoryInfrastructure: [InventoryApplication, InventoryDomain, Shared, Framework]
+
+    # Продажи зависят от склада, обратной зависимости нет
+    SalesApplication: [InventoryApplication, CatalogApplication, Shared]
+    SalesInfrastructure: [SalesApplication, InventoryPort, CatalogApplication, Shared, Framework]
+
+    MarketplaceApplication: [SalesApplication, CatalogApplication, Shared]
+    MarketplaceInfrastructure: [MarketplaceApplication, CatalogApplication, Shared, Framework]
+
+    AnalyticsApplication: [Shared]
+    AnalyticsInfrastructure: [AnalyticsApplication, Shared, Framework]
+
+    # Точка сборки приложения: загрузчики, тестовые данные
+    Shell:
+      - Shared
+      - Framework
+      - CatalogInfrastructure
+      - InventoryApplication
+      - InventoryInfrastructure
+      - SalesApplication
+      - SalesInfrastructure
+      - MarketplaceInfrastructure
+      - AnalyticsInfrastructure
