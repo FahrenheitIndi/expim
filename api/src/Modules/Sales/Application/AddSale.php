@@ -6,13 +6,13 @@ namespace App\Modules\Sales\Application;
 
 use App\Modules\Catalog\Application\ProductCatalog;
 use App\Modules\Inventory\Application\StockLedger;
-use Cycle\Database\DatabaseInterface;
+use App\Shared\Transaction;
 
 /** Ручной ввод продажи: продать больше остатка нельзя, в том числе задним числом. */
 final readonly class AddSale
 {
     public function __construct(
-        private DatabaseInterface $db,
+        private Transaction $transaction,
         private ProductCatalog $catalog,
         private SalesStorage $sales,
         private StockLedger $ledger,
@@ -20,7 +20,7 @@ final readonly class AddSale
 
     public function __invoke(SaleData $sale, string $source = 'manual'): int
     {
-        return $this->db->transaction(function () use ($sale, $source): int {
+        return $this->transaction->run(function () use ($sale, $source): int {
             $this->catalog->lock($sale->productId);
             // Нехватка могла остаться от импорта, новая продажа не должна её увеличить
             $before = $this->ledger->shortage($sale->productId);
