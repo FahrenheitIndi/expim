@@ -13,6 +13,7 @@ use App\Modules\Marketplace\Application\ImportPipeline;
 use App\Modules\Sales\Application\AddSale;
 use App\Modules\Sales\Application\InsufficientStock;
 use App\Modules\Sales\Application\SaleData;
+use Cycle\Database\DatabaseInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 
@@ -102,6 +103,33 @@ final class AnalyticsTest extends TestCase
         // Площадка задним числом подняла логистику операции от 05.12 на 80 рублей
         self::assertSame(['created' => 0, 'updated' => 1, 'unchanged' => 2], $this->import(true));
         self::assertSame($total['profit'] - 80_00, $this->reports()->profit(new Period())['total']['profit']);
+    }
+
+    public function testRepeatedStepAfterFailureDoesNotApplyPageTwice(): void
+    {
+        $pipeline = $this->get(ImportPipeline::class);
+        $run = $pipeline->open('ozon');
+        $pipeline->page($run, 'ozon', 1, false);
+        $pipeline->page($run, 'ozon', 2, false);
+        // Temporal повторяет шаг, если не получил ответ, хотя страница уже записана
+        $pipeline->page($run, 'ozon', 2, false);
+        $pipeline->finish($run);
+
+        $result = $pipeline->runs()[0];
+        self::assertSame(['completed', 1, 2], [$result['status'], $result['created'], $result['unchanged']]);
+    }
+
+    public function testSaleOfUnknownProductIsCountedAndMarksImportIncomplete(): void
+    {
+        $this->get(DatabaseInterface::class)->execute("DELETE FROM product_listings WHERE external_id = 'OZ-B-200'");
+
+        $pipeline = $this->get(ImportPipeline::class);
+        $run = $pipeline->open('ozon');
+        for ($page = 1; $pipeline->page($run, 'ozon', $page, false); $page++);
+        $pipeline->finish($run);
+
+        $result = $pipeline->runs()[0];
+        self::assertSame(['incomplete', 2, 1], [$result['status'], $result['unmatched'], $result['unchanged']]);
     }
 
     /** @return array{created: int, updated: int, unchanged: int} */
