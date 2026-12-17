@@ -1,5 +1,7 @@
 # EXPIM: управленческая аналитика
 
+[![CI](https://github.com/FahrenheitIndi/expim/actions/workflows/ci.yml/badge.svg)](https://github.com/FahrenheitIndi/expim/actions/workflows/ci.yml)
+
 Прототип для товарного бизнеса на Ozon и Wildberries: продажи, закупки, себестоимость по FIFO, прибыль и остатки. Любой показатель раскрывается до операций, из которых сложился.
 
 **Стек:** PHP 8.4, Spiral, RoadRunner, Temporal, PostgreSQL 18, Nuxt 4, shadcn-vue, TanStack Query и Table.
@@ -20,6 +22,8 @@ make up
 | Команда | Что делает |
 |---|---|
 | `make test` | Автотесты на отдельной базе |
+| `make arch` | Проверка границ модулей и слоёв (Deptrac) |
+| `make typecheck` | Проверка типов интерфейса |
 | `make seed-reset` | Вернуть исходные данные задания |
 | `make logs` | Журнал приложения и воркера |
 | `make down` | Остановить, данные сохранятся |
@@ -46,6 +50,7 @@ make up
 | SQL-отчёты | [Analytics/Infrastructure/Sql](api/src/Modules/Analytics/Infrastructure/Sql), главный: `profit_report.sql` |
 | Расчёт FIFO | [FifoAllocator.php](api/src/Modules/Inventory/Domain/FifoAllocator.php) |
 | Автотесты | [api/tests](api/tests) |
+| Границы модулей | [deptrac.yaml](api/deptrac.yaml) |
 
 ## Ограничения
 

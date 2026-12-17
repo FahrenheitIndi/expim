@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Новый коммит в PR отменяет проверку предыдущего
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Границы модулей и автотесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Границы модулей и слоёв
+        run: make arch
+      - name: Автотесты на PostgreSQL
+        run: make test
+
+  frontend:
+    name: Типы интерфейса
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Проверка типов
+        run: make typecheck
+
+  smoke:
+    name: Запуск с нуля
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Запуск всей системы
+        run: make up
+      - name: Цифры задания и интерфейс
+        run: |
+          curl -sf localhost:8090/api/overview | jq -e '.total.revenue == 690000 and .total.profit == 161000 and .stock.cost == 280000'
+          curl -sf localhost:8090/ | grep -q 'id="__nuxt"'
+      - name: Импорт через Temporal
+        run: |
+          curl -sf -X POST -H 'Content-Type: application/json' -d '{"marketplace":"ozon"}' localhost:8090/api/imports
+          for _ in $(seq 30); do
+            status=$(curl -sf localhost:8090/api/imports | jq -r '.runs[0].status')
+            [ "$status" = completed ] && exit 0
+            [ "$status" = running ] || break
+            sleep 1
+          done
+          echo "Импорт не завершился: $status"; exit 1
+      - name: Журналы при ошибке
+        if: failure()
+        run: docker compose logs --tail 200
