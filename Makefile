@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down restart ps logs test typecheck seed-reset sh db clean
+.PHONY: help up down restart ps logs arch test typecheck seed-reset sh db clean
 
 APP_PORT ?= 8090
 TEMPORAL_UI_PORT ?= 8091
@@ -23,6 +23,10 @@ ps: ## Состояние контейнеров
 
 logs: ## Журнал приложения и воркера
 	docker compose logs -f --tail 100 app worker
+
+arch: ## Проверка границ модулей и слоёв
+	docker compose build app
+	docker compose run --rm --no-deps app vendor/bin/deptrac analyse --no-progress --fail-on-uncovered --report-uncovered
 
 test: ## Автотесты на отдельной базе
 	docker compose build app
