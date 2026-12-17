@@ -6,9 +6,32 @@
 
 **Стек:** PHP 8.4, Spiral, RoadRunner, Temporal, PostgreSQL 18, Nuxt 4, shadcn-vue, TanStack Query и Table.
 
+![Обзор](docs/images/overview.png)
+
+<details>
+<summary>Ещё скриншоты: детализация прибыли и журнал операций</summary>
+
+![Детализация](docs/images/detail.png)
+![Операции](docs/images/operations.png)
+
+</details>
+
+## Что сдаётся
+
+| Формат сдачи | Где |
+|---|---|
+| 1. Прототип с инструкцией запуска | [Запуск](#запуск), [что проверить](#что-проверить) |
+| 2. Исходный код | [api](api), [frontend](frontend) |
+| 3. Архитектурная схема и структура БД | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [schema.sql](api/database/schema.sql) |
+| 4. Ответы на третье задание | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| SQL-запрос отчётности | [profit_report.sql](api/src/Modules/Analytics/Infrastructure/Sql/profit_report.sql) |
+| Автотесты | [FIFO](api/tests/Unit/FifoAllocatorTest.php), [отчёты и импорт](api/tests/Integration/AnalyticsTest.php) |
+
+Дополнительно: [дизайн и правила расчёта](docs/DESIGN.md), [защита архитектуры](docs/ARCHITECTURE-GATES.md).
+
 ## Запуск
 
-Нужен Docker с Compose.
+Нужен Docker с Compose. Первая сборка занимает несколько минут: скачиваются образы и зависимости.
 
 ```bash
 make up
@@ -29,7 +52,7 @@ make up
 | `make down` | Остановить, данные сохранятся |
 | `make clean` | Остановить и удалить данные |
 
-Все команды показывает `make`. Без make: `docker compose up -d --build` и `docker compose run --rm test`.
+Все команды показывает `make`. Без make: `docker compose up -d --build --wait` и `docker compose run --rm test`.
 
 ## Что проверить
 
@@ -39,18 +62,6 @@ make up
 2. **Операции.** Добавьте поступление Товара А от 02.12.2026, 1 шт. по 900 ₽. Себестоимость продажи 05.12 изменится с 1 800 на 1 700 ₽.
 3. **Операции.** Попробуйте продать больше, чем есть: система откажет и назовёт нехватку.
 4. **Импорт.** Загрузите Ozon дважды: во второй раз новых операций нет. Отметьте «Площадка изменила прошлые операции» и загрузите снова: одна операция обновится, прибыль уменьшится на 80 ₽.
-
-## Материалы задания
-
-| Что | Где |
-|---|---|
-| Архитектура и структура БД | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [schema.sql](api/database/schema.sql) |
-| Ответы на третье задание, включая защиту архитектуры и LLM-судью | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
-| Дизайн и правила расчёта | [docs/DESIGN.md](docs/DESIGN.md) |
-| SQL-отчёты | [Analytics/Infrastructure/Sql](api/src/Modules/Analytics/Infrastructure/Sql), главный: `profit_report.sql` |
-| Расчёт FIFO | [FifoAllocator.php](api/src/Modules/Inventory/Domain/FifoAllocator.php) |
-| Автотесты | [api/tests](api/tests) |
-| Границы модулей | [deptrac.yaml](api/deptrac.yaml) |
 
 ## Ограничения
 
