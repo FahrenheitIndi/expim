@@ -1,0 +1,4 @@
+{"result": {"total": 3, "has_next": false, "postings": [
+  {"posting_number": "0003-1", "in_process_at": "2026-12-10T09:05:00Z", "products": [
+    {"offer_id": "OZ-B-200", "quantity": 1, "price": "1250.00", "commission_amount": "125.00", "delivery_amount": "60.00", "promotion_amount": "40.00"}]}
+]}}

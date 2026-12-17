@@ -1,0 +1,84 @@
+name: expim
+
+x-app: &app
+  image: expim-app
+  environment: &env
+    DB_HOST: postgres
+    DB_DATABASE: expim
+    DB_USERNAME: expim
+    DB_PASSWORD: expim
+    TEMPORAL_ADDRESS: temporal:7233
+
+services:
+  app:
+    <<: *app
+    build: {context: ., dockerfile: docker/Dockerfile}
+    ports: ["${APP_PORT:-8090}:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO/dev/null", "http://127.0.0.1:8080/api/catalog"]
+      interval: 3s
+      timeout: 3s
+      start_period: 30s
+      retries: 10
+
+  # Отдельно от app: без Temporal отчёты и ручной ввод продолжают работать
+  worker:
+    <<: *app
+    command: ["rr", "serve", "-c", ".rr.worker.yaml"]
+    restart: unless-stopped
+    depends_on:
+      app: {condition: service_healthy}
+      temporal: {condition: service_healthy}
+
+  # docker compose run --rm test
+  test:
+    <<: *app
+    profiles: [test]
+    command: ["sh", "-c", "php app.php migrate --force && vendor/bin/phpunit --testdox"]
+    environment:
+      <<: *env
+      DB_DATABASE: expim_test
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  postgres:
+    image: postgres:18
+    environment: {POSTGRES_DB: expim, POSTGRES_USER: expim, POSTGRES_PASSWORD: expim}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # По TCP: во время инициализации сервер отвечает только через сокет
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "expim"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: expim
+      POSTGRES_PWD: expim
+      POSTGRES_SEEDS: postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "tctl --address temporal:7233 cluster health"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+
+  temporal-ui:
+    image: temporalio/ui:2.48.0
+    environment: {TEMPORAL_ADDRESS: "temporal:7233"}
+    ports: ["${TEMPORAL_UI_PORT:-8091}:8080"]
+    depends_on:
+      temporal: {condition: service_healthy}
+
+volumes:
+  postgres_data:

@@ -1,0 +1,4 @@
+{"total": 2, "next": null, "data": [
+  {"srid": "wb-srid-1", "nmId": 700100, "saleDt": "2026-12-06", "quantity": 1, "retailPrice": 1500, "commissionRub": 165, "deliveryRub": 50, "advertRub": 100},
+  {"srid": "wb-srid-2", "nmId": 700100, "saleDt": "2026-12-09", "quantity": 1, "retailPrice": 1550, "commissionRub": 155, "deliveryRub": 50, "advertRub": 60}
+]}
